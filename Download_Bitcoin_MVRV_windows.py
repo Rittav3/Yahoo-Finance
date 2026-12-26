@@ -5,14 +5,15 @@ from pathlib import Path
 # use folder 'Downloads' as default
 download_folder = str(Path.home() / "Downloads")
 
-mvrv_file = download_folder + '\\mvrv.json'
+mvrv_file = download_folder + '\\mvrv.csv'
 savefile = download_folder + '\\downloadMVRV.csv'
 BitcoinMVRV_file = '~\\Amibroker Data\\Raw Data\\BitcoinMVRV.csv' # load existing MVRV file to combine with downloadMVRF.csv
+
 # save_final_BitcoinM_combined_file = download_folder + '\\BitcoinMVRV_combine.csv'
 save_final_BitcoinMVRV_combined_file = BitcoinMVRV_file # overwrite to existing file
 
 # %%
-# Step 1: Delete old mvrv.json files in Downloads folder
+# Step 1: Delete old mvrv.csv files in Downloads folder
 
 def delete_matching_files_in_downloads():
     """
@@ -25,10 +26,10 @@ def delete_matching_files_in_downloads():
             return
 
         print(f"Searching for files in: {downloads_path}")
-        files_found = list(downloads_path.glob('mvrv*.json'))
+        files_found = list(downloads_path.glob('mvrv*.csv'))
 
         if not files_found:
-            print("No files found matching the pattern 'mvrv*.json'. Nothing to delete.")
+            print("No files found matching the pattern 'mvrv*.csv'. Nothing to delete.")
             return
 
         print(f"Found {len(files_found)} file(s) to delete:")
@@ -66,14 +67,16 @@ def run_automation():
             page.goto("https://www.blockchain.com/explorer/charts/mvrv")
             
             # Wait for a short time to allow page load (similar to your original script)
-            time.sleep(5)
+            time.sleep(3)
 
             # Step 2: Locate and click the button using XPath
             # Playwright's locator handles waiting automatically for element visibility
+            page.get_by_role("button", name="Download data").click()
+
 
             with page.expect_download() as download_info:
-                page.get_by_text("Download JSON").click()
-            download = download_info.value
+                page.get_by_role("menuitem", name="CSV").click()
+            download =  download_info.value
             download.save_as(mvrv_file)
             print('download to : '+ mvrv_file)
 
@@ -91,35 +94,25 @@ def run_automation():
 run_automation()
 
 # %%
-# STEP 3: Read JSON and make CSV file
-import json
+# STEP 3: Read csv and make CSV file
+
 import pandas as pd
 from datetime import datetime
 
-# Load JSON data
-with open(mvrv_file, 'r') as f:
-    data = json.load(f)
-
-# Extract MVRV data
-mvrv_data = data['mvrv']
-
-# Convert to DataFrame
-df = pd.DataFrame(mvrv_data)
-
-# Convert timestamp from milliseconds to datetime
-df['timestamp'] = pd.to_datetime(df['x'], unit='ms')
-df['mvrv'] = df['y']
-
-# Reorder and clean up
-df = df[['timestamp', 'mvrv']]
+# Load CSV data
+df = pd.read_csv(mvrv_file)
 
 
+
+df["Date"] = pd.to_datetime(df["timestamp"], utc=True).dt.strftime("%Y-%m-%d")
+
+df_mvrv_daily = df.reset_index()
 
 
 # %%
-df['Date'] = df['timestamp'].dt.date
+
 #df_daily =df.groupby('date').agg({'mvrv': 'mean'}).reset_index()
-df_mvrv_daily =df.groupby('Date').mean().reset_index()
+#df_mvrv_daily =df.groupby('Date').mean().reset_index()
 
 #madfe open hi low close ... use same value as MVRV value
 # df_mvrv_daily['mvrv'] => this colume is MVRV value
@@ -131,6 +124,7 @@ df_mvrv_daily['Close'] = df_mvrv_daily['mvrv']
 df_mvrv_daily['Volume'] = 0
 df_mvrv_daily['Adj Close'] = df_mvrv_daily['mvrv']
 df_mvrv_daily.drop(['mvrv','timestamp'], axis=1, inplace=True)
+df_mvrv_daily.drop(columns=["index"], errors="ignore", inplace=True)
 
 
 
@@ -172,6 +166,7 @@ try:
 except Exception as e:
     print(f"Error: Deleted File not found at path: {download_folder}")
 try:
+    pass
     os.remove(savefile)
 except Exception as e:
     print(f"Error: Deleted File not found at path: {download_folder}")

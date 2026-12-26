@@ -63,6 +63,9 @@ stock = { '^GSPC':'S&P500',
          'SNDK':'SANDISK',
          'SI=F':'SILVER',
          'JEPQ':'JEPQ ETF',
+         'EDHL':'EDHL',
+         'DIS' : 'DISNEY'
+         
 
         }
 

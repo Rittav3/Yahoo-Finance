@@ -101,6 +101,7 @@ try:
     
     xpath =  '/html/body/div/div[2]/div[2]/main/div/div/div/div[1]/section/div/div/div/div[1]'
 
+
     wait = WebDriverWait(driver, 20)
     button = wait.until(EC.element_to_be_clickable((By.XPATH, xpath)))
     button.click()
